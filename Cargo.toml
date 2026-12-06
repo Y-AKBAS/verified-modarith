@@ -1,0 +1,14 @@
+[package]
+name = "verified_modarith"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+
+[dev-dependencies]
+proptest = "1"
+
+# Kani sets `--cfg kani` when it compiles the crate; register it so that a
+# normal `cargo`/`clippy` build does not warn about the unknown cfg name.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)', 'cfg(kani_barrett)'] }

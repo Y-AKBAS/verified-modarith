@@ -1,0 +1,15 @@
+# Rust build output
+/target
+
+# Cargo lockfile is kept for the binary-less lib? We keep it for reproducible CI.
+
+# IDE / editor
+/.idea
+*.iml
+
+# Lean / Aeneas build output (the committed source lives under lean/)
+/lean/.lake
+/lean/lake-manifest.json
+
+# Local toolchain working copies (Charon/Aeneas are built out-of-tree)
+/.tooling

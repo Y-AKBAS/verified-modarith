@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# Cancel superseded runs on the same ref to save CI minutes.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # Layer 0: formatting, lints and the test suites (unit + property tests).
+  check:
+    name: fmt + clippy + test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install stable Rust with rustfmt and clippy
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache cargo registry and build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.toml') }}
+
+      - name: Formatting
+        run: cargo fmt --all -- --check
+
+      - name: Clippy (warnings are errors)
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Tests (hand-checked + property tests)
+        run: cargo test
+
+  # Layer 1: Kani bounded proofs via the official Kani GitHub Action.
+  kani:
+    name: Kani bounded proofs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run Kani
+        uses: model-checking/kani-github-action@v1.1
+        with:
+          # Only the harnesses proven to terminate quickly run in CI. The
+          # nonlinear Barrett harnesses are excluded here (see DESIGN.md); they
+          # can still be run locally with `cargo kani`.
+          args: >-
+            --harness proof_mod_add_matches_reference
+            --harness proof_mod_sub_matches_reference
+            --harness proof_mod_mul_result_in_range
